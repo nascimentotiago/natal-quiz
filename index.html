@@ -35,6 +35,10 @@ h1,h2{margin:0;font-weight:700;line-height:1.05}
 @keyframes lgin{from{transform:translateY(-1.2em) rotate(calc(var(--r)*-3)) scale(.4);opacity:0}to{transform:rotate(var(--r))}}
 @keyframes lgbob{0%,100%{transform:rotate(var(--r))}50%{transform:translateY(-.06em) rotate(calc(var(--r)*-1))}}
 @keyframes lgdrop{from{transform:scale(0) rotate(-20deg);opacity:0}}
+.logo{margin-bottom:10px}
+.bigemo{font-size:clamp(70px,13vw,190px);line-height:1.1;letter-spacing:.08em;margin-top:2vh;animation:lgdrop .7s .2s cubic-bezier(.2,1.6,.4,1) both;filter:drop-shadow(0 8px 0 rgba(0,0,0,.15))}
+.bigemo span{display:inline-block;animation:lgbob 2.4s ease-in-out infinite}
+.pemo{font-size:56px;margin:10px 0 4px;letter-spacing:.06em}
 .logo.sm{--fs:clamp(48px,7vw,96px)}.logo.xs{--fs:60px}
 
 .sub{color:var(--mute);font-size:clamp(16px,2vw,22px);margin-top:8px}
@@ -191,7 +195,7 @@ h1,h2{margin:0;font-weight:700;line-height:1.05}
 <section class="view" id="h-q">
   <div class="qwrap" id="qwrap">
     <div class="qtop"><span class="pill" id="qtheme"></span><span class="pill" id="qnum"></span><span class="pill" id="qjoin"></span></div>
-    <div class="qcard"><div class="qpt" id="qpt"></div><div class="qen" id="qen"></div><button class="btn" id="replay" style="display:none;margin-top:14px;font-size:18px;padding:10px 22px">🔊 Ouvir outra vez · Play again</button></div>
+    <div class="qcard"><div class="qpt" id="qpt"></div><div class="qen" id="qen"></div><div class="bigemo" id="bigemo" style="display:none"></div><button class="btn" id="replay" style="display:none;margin-top:14px;font-size:18px;padding:10px 22px">🔊 Ouvir outra vez · Play again</button></div>
     <div class="mid">
       <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/><circle id="ringc" cx="50" cy="50" r="44" fill="none" stroke="#ffcf3f" stroke-width="10" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><b id="secs">20</b></div>
       <div class="emoji" id="emoji">🎅</div>
@@ -336,7 +340,7 @@ function host(){
     switch(H.phase){
       case 'lobby':return{t:'lobby',name:p.name};
       case 'round':return{t:'round',r:q.r};
-      case 'q':return{t:'q',i:H.i,total:H.qs.length,q:q.q,a:q.a,left:Math.max(0,H.deadline-performance.now()),dur:QT,done:H.answers.has(pid)};
+      case 'q':return{t:'q',i:H.i,total:H.qs.length,q:q.q,e:q.e||'',a:q.a,left:Math.max(0,H.deadline-performance.now()),dur:QT,done:H.answers.has(pid)};
       case 'reveal':case 'board':{const rk=ranked().findIndex(e=>e[0]===pid)+1;return{t:'res',ok:p.last?.ok,ans:p.last?.ans,gained:p.last?.gained||0,score:p.score,rank:rk,n:H.players.size,right:q.a[q.c]}}
       case 'final':{const r=ranked();return{t:'final',rank:r.findIndex(e=>e[0]===pid)+1,n:r.length,score:p.score}}
     }
@@ -401,6 +405,7 @@ function host(){
     $('qwrap').classList.remove('reveal');
     $('tiles').innerHTML=q.a.map((a,k)=>`<div class="tile c${k}">${SHAPES[k]}<div><div class="tt">${esc(a[0])}</div>${two(a[0],a[1])?`<div class="te">${esc(a[1])}</div>`:''}</div><div class="n" id="n${k}"></div><div class="bar" id="b${k}"></div></div>`).join('');
     renderPlayers();show('h-q');broadcast();
+    const be=$('bigemo');if(q.e){be.innerHTML=[...q.e.split(' ')].map((c,k)=>`<span style="--r:${k%2?6:-6}deg;animation-delay:${k*.25}s">${c}</span>`).join(' ');be.style.display='block'}else be.style.display='none';
     stopMel();$('replay').style.display=q.m?'inline-block':'none';if(q.m){$('replay').onclick=()=>playMel(q.m);later(()=>playMel(q.m),600)}
     H.tick=setInterval(()=>{const left=Math.max(0,H.deadline-performance.now());$('secs').textContent=Math.ceil(left/1000);$('ringc').style.strokeDashoffset=276.5*(1-left/QT);if(left<=0){clearInterval(H.tick);reveal()}},100);
   }
@@ -480,7 +485,7 @@ function player(){
     if(d.t==='locked')wait('🔒','Resposta registada!','Answer locked in · fingers crossed 🤞');
     if(d.t==='q'){qi=d.i;if(d.done)return wait('🔒','Resposta registada!','Answer locked in · fingers crossed 🤞');
       bg();$('pnum').textContent=`${d.i+1}/${d.total}`;$('pname').textContent=name;
-      $('pqt').innerHTML=esc(d.q[0])+(two(d.q[0],d.q[1])?`<i>${esc(d.q[1])}</i>`:'');
+      $('pqt').innerHTML=esc(d.q[0])+(two(d.q[0],d.q[1])?`<i>${esc(d.q[1])}</i>`:'');if(d.e)$('pqt').innerHTML+=`<div class="pemo">${esc(d.e)}</div>`;
       $('pgrid').innerHTML=d.a.map((a,k)=>`<button class="pbtn c${k}" data-k="${k}" style="animation-delay:${k*.06}s">${SHAPES[k]}<span>${esc(a[0])}</span>${two(a[0],a[1])?`<i>${esc(a[1])}</i>`:''}</button>`).join('');
       const end=performance.now()+d.left;
       timer=setInterval(()=>{const l=Math.max(0,end-performance.now());$('ptbar').style.width=(l/d.dur*100)+'%';if(!l){clearInterval(timer)}},100);
