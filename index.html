@@ -176,7 +176,7 @@ h1,h2{margin:0;font-weight:700;line-height:1.05}
 <section class="view" id="h-q">
   <div class="qwrap" id="qwrap">
     <div class="qtop"><span class="pill" id="qtheme"></span><span class="pill" id="qnum"></span><span class="pill" id="qjoin"></span></div>
-    <div class="qcard"><div class="qpt" id="qpt"></div><div class="qen" id="qen"></div></div>
+    <div class="qcard"><div class="qpt" id="qpt"></div><div class="qen" id="qen"></div><button class="btn" id="replay" style="display:none;margin-top:14px;font-size:18px;padding:10px 22px">🔊 Ouvir outra vez · Play again</button></div>
     <div class="mid">
       <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/><circle id="ringc" cx="50" cy="50" r="44" fill="none" stroke="#ffcf3f" stroke-width="10" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><b id="secs">20</b></div>
       <div class="emoji" id="emoji">🎅</div>
@@ -345,7 +345,7 @@ function host(){
   }
   function clear(){H.timers.forEach(clearTimeout);H.timers=[];clearInterval(H.tick)}
   function later(fn,ms){H.timers.push(setTimeout(fn,ms))}
-  $('startbtn').onclick=()=>{$('ctrl').style.display='flex';H.i=-1;next()};
+  $('startbtn').onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}$('ctrl').style.display='flex';H.i=-1;next()};
   $('nextbtn').onclick=()=>{if(H.phase==='q')reveal();else if(H.phase==='reveal')board();else if(H.phase!=='final')next()};
   $('autobtn').onclick=()=>{H.auto=!H.auto;$('autobtn').textContent='Auto: '+(H.auto?'ON':'OFF');if(!H.auto)clear()};
   addEventListener('keydown',e=>{if(H.phase!=='lobby'&&(e.key==='ArrowRight'||e.key===' ')){e.preventDefault();$('nextbtn').click()}});
@@ -362,6 +362,21 @@ function host(){
     $('rnum').textContent=`RONDA ${roundNo} · ROUND ${roundNo}`;$('rpt').textContent=q.r[0];$('ren').textContent=two(q.r[0],q.r[1]);
     show('h-round');broadcast();later(showQ,3800);
   }
+  let AC=null,melT=[];
+  function stopMel(){melT.forEach(clearTimeout);melT=[]}
+  function playMel(m){
+    stopMel();try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){return}
+    const beat=0.42;let t=AC.currentTime+0.15;
+    for(const [n,d] of m){
+      const f=440*Math.pow(2,(n-69)/12),dur=d*beat;
+      for(const [mul,vol,type] of [[1,.22,'triangle'],[2,.05,'sine'],[4,.025,'sine']]){
+        const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f*mul;
+        g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+Math.max(.25,dur*.95));
+        o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.05);
+      }
+      t+=dur;
+    }
+  }
   function showQ(){
     clear();const q=H.qs[H.i];H.phase='q';H.answers.clear();H.deadline=performance.now()+QT;
     $('qtheme').textContent=q.r[0]+(two(q.r[0],q.r[1])?' · '+q.r[1]:'');
@@ -371,6 +386,7 @@ function host(){
     $('qwrap').classList.remove('reveal');
     $('tiles').innerHTML=q.a.map((a,k)=>`<div class="tile c${k}">${SHAPES[k]}<div><div class="tt">${esc(a[0])}</div>${two(a[0],a[1])?`<div class="te">${esc(a[1])}</div>`:''}</div><div class="n" id="n${k}"></div><div class="bar" id="b${k}"></div></div>`).join('');
     renderPlayers();show('h-q');broadcast();
+    stopMel();$('replay').style.display=q.m?'inline-block':'none';if(q.m){$('replay').onclick=()=>playMel(q.m);later(()=>playMel(q.m),600)}
     H.tick=setInterval(()=>{const left=Math.max(0,H.deadline-performance.now());$('secs').textContent=Math.ceil(left/1000);$('ringc').style.strokeDashoffset=276.5*(1-left/QT);if(left<=0){clearInterval(H.tick);reveal()}},100);
   }
   function reveal(){
