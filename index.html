@@ -365,9 +365,9 @@ function host(){
   function clear(){H.timers.forEach(clearTimeout);H.timers=[];clearInterval(H.tick)}
   function later(fn,ms){H.timers.push(setTimeout(fn,ms))}
   $('startbtn').onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}$('ctrl').style.display='flex';H.i=-1;next()};
-  $('nextbtn').onclick=()=>{if(H.phase==='q')reveal();else if(H.phase==='reveal')board();else if(H.phase!=='final')next()};
+  $('nextbtn').onclick=()=>{if(H.phase==='round'){clear();showQ()}else if(H.phase==='q')reveal();else if(H.phase==='reveal')board();else if(H.phase!=='final')next()};
   $('autobtn').onclick=()=>{H.auto=!H.auto;$('autobtn').textContent='Auto: '+(H.auto?'ON':'OFF');if(!H.auto)clear()};
-  addEventListener('keydown',e=>{if(H.phase!=='lobby'&&(e.key==='ArrowRight'||e.key===' ')){e.preventDefault();$('nextbtn').click()}});
+  addEventListener('keydown',e=>{if(e.repeat||document.activeElement&&document.activeElement.tagName==='BUTTON')return;if(H.phase!=='lobby'&&(e.key==='ArrowRight'||e.key===' ')){e.preventDefault();$('nextbtn').click()}});
 
   let roundNo=0;
   function next(){
